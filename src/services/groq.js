@@ -127,7 +127,7 @@ async function askGroq(caseId, suspect, conversationHistory = []) {
 
         if (response.status === 429) {
             const retryHeader = Number(response.headers.get('retry-after'));
-            const retryMessage = apiMessage.match(/try again in\\s+([\\d.]+)\\s*s/i);
+            const retryMessage = apiMessage.match(/try again in\s+([\d.]+)\s*s/i);
             const retryAfterSeconds = Number.isFinite(retryHeader) && retryHeader > 0
                 ? Math.ceil(retryHeader)
                 : retryMessage
