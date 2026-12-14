@@ -716,9 +716,9 @@
                 description: "暴雨夜的夜間列車緊急停駛，科技公司前首席工程師在頭等包廂內中毒身亡。",
                 background: "「海平線號」夜間列車因惡劣天候與海嘯警報緊急停駛於跨海路段。科技公司前首席工程師趙宇軒被發現死於頭等 04 號包廂，初步檢驗顯示死者死於氰化物中毒。案發當晚，隨行助理許芷晴、科技公司法務長顧明哲，以及獨立調查記者沈佳怡都曾接近死者或包廂。三人各自有不能公開的事情，真正的下毒者仍待釐清。",
                 suspects: [
-                    { id: "xuzhiqing", name: "許芷晴", role: "29 歲｜死者隨行助理", opening: "我只是照例幫趙哥送了一杯熱美式進去……他喝的時候還好好的，怎麼可能突然中毒？", presets: ["妳送咖啡進去後，還有再回過 04 號包廂嗎？", "離開包廂後，妳去了哪裡？", "妳隨身攜帶的咖啡風味糖漿是什麼顏色？"] },
-                    { id: "gumingzhe", name: "顧明哲", role: "44 歲｜科技公司法務長", opening: "我是受公司委託來談和解的，但我連他的包廂門都沒敲開，人就已經出事了。", presets: ["你這次搭車真正的目的是什麼？", "列車廣播中斷時，你在哪裡？", "你隨身攜帶的眼藥水是什麼顏色？"] },
-                    { id: "shenjiayi", name: "沈佳怡", role: "33 歲｜獨立調查記者", opening: "我們約好在終點站見面做獨家專訪，我比任何人都希望他活著把內幕公諸於世。", presets: ["妳為什麼也搭乘這班列車？", "有人看見妳在 04 號包廂外徘徊，當時在做什麼？", "妳當晚使用的口紅是什麼顏色？"] }
+                    { id: "xuzhiqing", name: "許芷晴", role: "29 歲｜死者隨行助理", opening: "我只是照例幫趙哥送了一杯熱美式進去……他喝的時候還好好的，怎麼可能突然中毒？", presets: ["妳送咖啡進去後，還有再回過 04 號包廂嗎？", "離開包廂後，妳去了哪裡？"] },
+                    { id: "gumingzhe", name: "顧明哲", role: "44 歲｜科技公司法務長", opening: "我是受公司委託來談和解的，但我連他的包廂門都沒敲開，人就已經出事了。", presets: ["你這次搭車真正的目的是什麼？", "列車廣播中斷時，你在哪裡？"] },
+                    { id: "shenjiayi", name: "沈佳怡", role: "33 歲｜獨立調查記者", opening: "我們約好在終點站見面做獨家專訪，我比任何人都希望他活著把內幕公諸於世。", presets: ["妳為什麼也搭乘這班列車？", "有人看見妳在 04 號包廂外徘徊，當時在做什麼？"] }
                 ],
                 evidence: [
                     ["E01｜法醫與毒物檢驗", "趙宇軒死於氰化物中毒。毒物是隨液體吞入，推定死亡時間落在列車進入隧道前後的一段期間。口唇沒有明顯灼傷。"],
@@ -763,6 +763,8 @@
         let selectedAnswer = -1;
         let isBusy = false;
         let gameOver = false;
+        let rateLimitUntil = 0;
+        let rateLimitInterval = null;
 
         // 每個角色獨立保存對話
         let conversations = {};
@@ -793,7 +795,10 @@
             }
 
             if (!response.ok || data.success === false) {
-                throw new Error(data.error || '伺服器發生錯誤。');
+                const error = new Error(data.error || '伺服器發生錯誤。');
+                error.status = response.status;
+                error.data = data;
+                throw error;
             }
 
             return data;
@@ -1029,6 +1034,11 @@
         async function askQuestion() {
             if (isBusy || gameOver) return;
 
+            if (Date.now() < rateLimitUntil) {
+                updateRateLimitCountdown();
+                return;
+            }
+
             if (!sessionId) {
                 alert('目前沒有有效的遊戲 Session，請重新開始遊戲。');
                 return;
@@ -1084,16 +1094,61 @@
                 status.textContent = '';
 
             } catch (error) {
-                status.textContent = error.message;
+                if (error.data?.rateLimited) {
+                    startRateLimitCountdown(error.data.retryAfterSeconds || 10);
+                } else {
+                    status.textContent = error.message;
+                }
 
             } finally {
                 isBusy = false;
 
-                button.disabled = false;
-                input.disabled = false;
-
-                input.focus();
+                if (Date.now() < rateLimitUntil) {
+                    button.disabled = true;
+                    input.disabled = true;
+                } else {
+                    button.disabled = false;
+                    input.disabled = false;
+                    input.focus();
+                }
             }
+        }
+
+        function startRateLimitCountdown(seconds) {
+            rateLimitUntil = Date.now() + Math.max(1, Number(seconds) || 10) * 1000;
+
+            const button = document.getElementById('askButton');
+            const input = document.getElementById('questionInput');
+
+            button.disabled = true;
+            input.disabled = true;
+
+            if (rateLimitInterval) {
+                clearInterval(rateLimitInterval);
+            }
+
+            updateRateLimitCountdown();
+            rateLimitInterval = setInterval(() => {
+                updateRateLimitCountdown();
+
+                if (Date.now() >= rateLimitUntil) {
+                    clearInterval(rateLimitInterval);
+                    rateLimitInterval = null;
+                    rateLimitUntil = 0;
+                    button.disabled = false;
+                    input.disabled = false;
+                    document.getElementById('chatStatus').textContent = '可以再次提問了。';
+                    input.focus();
+                }
+            }, 250);
+        }
+
+        function updateRateLimitCountdown() {
+            const secondsLeft = Math.max(0, Math.ceil((rateLimitUntil - Date.now()) / 1000));
+            document.getElementById('chatStatus').textContent =
+                secondsLeft > 0
+                    ? `目前詢問較頻繁，剩 ${secondsLeft} 秒後才可以再次詢問。`
+                    : '可以再次提問了。';
         }
 
         // ======================================
