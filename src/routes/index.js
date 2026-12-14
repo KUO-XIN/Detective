@@ -33,7 +33,8 @@ const MAX_QUESTIONS = 12;
 
 const CASE_SUSPECTS = {
     case01: ['lin', 'chen', 'wang'],
-    case02: ['girl', 'parent', 'nurse', 'doctor', 'patient']
+    case02: ['girl', 'parent', 'nurse', 'doctor', 'patient'],
+    case03: ['xuzhiqing', 'gumingzhe', 'shenjiayi']
 };
 
 const CASE01_CORRECT_ANSWERS = [
@@ -144,6 +145,52 @@ const CASE02_TRUTH = {
         { name: '醫生', result: '不是兇手', explanation: '醫生開錯藥，但藥物與劑量不足以造成死亡。' },
         { name: '隔壁房病人', result: '不是兇手', explanation: '病人只聽見聲音及看見走廊情況，沒有進入病房犯案。' }
     ]
+};
+
+// ======================================
+// CASE 03：末班車的無聲乘客
+// ======================================
+const CASE03_TRUTH = {
+    culprit: '沈佳怡',
+    summary: '真正的兇手是獨立調查記者沈佳怡。她原本與趙宇軒約好在列車終點站進行專訪，卻在列車行經隧道、走廊監視器中斷期間進入 04 號包廂，讓毒物進入趙宇軒飲用的玻璃冰水杯。趙宇軒因此中毒身亡。',
+    motive: '沈佳怡三年前為了搶先發布獨家新聞，偽造或竄改了與實驗室火災相關的報導數據，造成無辜研究員受到嚴重傷害。趙宇軒掌握了能揭露這件事的資料，並準備當面質問她。沈佳怡害怕真相曝光、記者生涯與名譽毀於一旦，因此決定殺害趙宇軒。',
+    method: '沈佳怡利用列車進入隧道、廣播中斷及走廊監視器暫時失去畫面的空檔進入 04 號包廂，讓氰化物進入趙宇軒飲用的玻璃冰水杯。她離開前曾擦拭杯緣，但仍留下極淡的莓果色唇彩痕跡。熱美式並沒有被下毒。',
+    timeline: [
+        { time: '列車發車後', event: '趙宇軒進入頭等 04 號包廂；許芷晴稍後將熱美式送入包廂，再離開並回到餐車休息區。' },
+        { time: '列車進入隧道時', event: '通訊與供電切換，廣播中斷，走廊監視器暫時失去畫面。沈佳怡趁這段空檔進入 04 號包廂，讓毒物進入玻璃冰水杯，之後離開。' },
+        { time: '監視器恢復後', event: '走廊畫面已經沒有人。沈佳怡已離開包廂；稍後顧明哲才進入 04 號包廂。' },
+        { time: '列車緊急停駛後', event: '列車長巡查時發現趙宇軒死亡。法醫推定死亡時間落在隧道事件前後的一段期間。' }
+    ],
+    evidence: [
+        { name: '兩只飲用杯', explanation: '熱美式未檢出毒物，玻璃冰水杯則有氰化物殘留，杯緣留有莓果色唇彩與擦拭痕跡。' },
+        { name: '三名乘客的隨身物品', explanation: '許芷晴攜帶咖啡風味糖漿、顧明哲攜帶眼藥水、沈佳怡攜帶口紅；玩家詢問三人後得知各自物品的顏色，只有沈佳怡的口紅顏色與杯緣唇彩相符。' },
+        { name: '走廊監視器與匿名證詞', explanation: '沈佳怡曾出現在 04 號包廂外；監視器中斷期間，旅客聽見敲門聲及女性說話聲，監視器恢復後走廊已無人。' },
+        { name: '死者手機訊息', explanation: '未發送訊息提到三年前的數據問題，與沈佳怡隱瞞的新聞造假事件形成關聯。' },
+        { name: '門檻旁的銀色袖扣', explanation: '袖扣刻有 G.M.，證明顧明哲曾進入包廂，但他的進入時間晚於隧道期間的監視器中斷。' }
+    ],
+    suspects: [
+        { name: '許芷晴', result: '不是兇手', explanation: '她確實收取封口費並刪除筆電檔案，但送入包廂的熱美式沒有毒物；她離開後回到餐車休息區，服務員能證明她之後一直待在附近。' },
+        { name: '顧明哲', result: '不是兇手', explanation: '他為了取回加密硬碟而在稍後進入包廂，並留下袖扣；但他進入時趙宇軒已經倒地，且他的行動發生在監視器恢復之後。' },
+        { name: '沈佳怡', result: '真正的兇手', explanation: '她在監視器中斷期間有機會進入包廂，杯緣莓果色唇彩與她的口紅顏色相符，死者手機訊息也指向她想隱瞞的三年前事件。' }
+    ]
+};
+
+// ======================================
+// CASE 03 結局
+// ======================================
+const CASE03_ENDINGS = {
+    xuzhiqing: {
+        title: '被誤導的線索',
+        message: '許芷晴確實隱瞞了收取封口費及刪除筆電檔案的事情，但熱美式沒有檢出毒物，且她之後回到餐車休息區。你找到她的秘密，卻沒有足夠證據證明她是下毒者。'
+    },
+    gumingzhe: {
+        title: '錯誤的結案',
+        message: '顧明哲確實說了謊，也曾在稍後進入 04 號包廂企圖取回加密硬碟；但他進入時趙宇軒已經倒地。袖扣證明他曾到過現場，卻不能證明他是下毒者。'
+    },
+    shenjiayi: {
+        title: '真相揭露',
+        message: '你成功找出真正的兇手。沈佳怡的說詞與現場線索互相矛盾，杯緣的莓果色唇彩、她在包廂外出現的紀錄，以及死者留下的訊息，終於讓她無法再隱瞞真相。'
+    }
 };
 
 // ======================================
@@ -529,6 +576,52 @@ router.post('/answer', (req, res) => {
             ending: ending.title,
             message: ending.message,
             truth: isCorrect ? CASE02_TRUTH : null
+        });
+    }
+
+    // ==================================
+    // CASE03 指認
+    // ==================================
+    if (session.caseId === 'case03') {
+        const answerAliases = {
+            xuzhiqing: ['xuzhiqing', '許芷晴'],
+            gumingzhe: ['gumingzhe', '顧明哲'],
+            shenjiayi: ['shenjiayi', '沈佳怡']
+        };
+
+        const selected = Object.keys(answerAliases).find(id =>
+            answerAliases[id].some(alias => {
+                const normalizedAlias = alias
+                    .replace(/\s/g, '')
+                    .replace(/[，。！？、,.!?「」『』"':：]/g, '');
+
+                return normalizedAlias === normalizedAnswer;
+            })
+        );
+
+        if (!selected) {
+            return res.status(400).json({
+                success: false,
+                error: '請選擇有效的調查對象'
+            });
+        }
+
+        const ending = CASE03_ENDINGS[selected];
+        const isCorrect = selected === 'shenjiayi';
+
+        session.gameOver = true;
+        session.submittedAnswer = selected;
+        session.isCorrect = isCorrect;
+
+        return res.json({
+            success: true,
+            caseId: 'case03',
+            gameOver: true,
+            isCorrect,
+            submittedAnswer: selected,
+            ending: ending.title,
+            message: ending.message,
+            truth: isCorrect ? CASE03_TRUTH : null
         });
     }
 

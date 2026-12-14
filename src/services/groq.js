@@ -17,11 +17,16 @@ const PROMPTS = {
         nurse: 'nurse.txt',
         doctor: 'doctor.txt',
         patient: 'patient.txt'
+    },
+    case03: {
+        xuzhiqing: 'xuzhiqing.txt',
+        gumingzhe: 'gumingzhe.txt',
+        shenjiayi: 'shenjiayi.txt'
     }
 };
 
 function getSystemPrompt(caseId, suspect) {
-    // ¬Û®eÂÂª© getSystemPrompt(suspect)
+    // ç›¸å®¹èˆŠç‰ˆ getSystemPrompt(suspect)
     if (typeof suspect === 'undefined') {
         suspect = caseId;
         caseId = 'case01';
@@ -30,20 +35,20 @@ function getSystemPrompt(caseId, suspect) {
     const filename = PROMPTS[caseId]?.[suspect];
 
     if (!filename) {
-        throw new Error(`§ä¤£¨ì«ü©wªº®×¥ó©Î¨¤¦â Prompt¡G${caseId}/${suspect}`);
+        throw new Error(`æ‰¾ä¸åˆ°æŒ‡å®šçš„æ¡ˆä»¶æˆ–è§’è‰² Promptï¼š${caseId}/${suspect}`);
     }
 
     const promptPath = path.join(PROMPT_DIRECTORY, filename);
 
     if (!fs.existsSync(promptPath)) {
-        throw new Error(`§ä¤£¨ì¨¤¦â³]©wÀÉ¡G${filename}`);
+        throw new Error(`æ‰¾ä¸åˆ°è§’è‰²è¨­å®šæª”ï¼š${filename}`);
     }
 
     return fs.readFileSync(promptPath, 'utf8').trim();
 }
 
 async function askGroq(caseId, suspect, conversationHistory = []) {
-    // ¬Û®eÂÂª© askGroq(suspect, history)
+    // ç›¸å®¹èˆŠç‰ˆ askGroq(suspect, history)
     if (Array.isArray(suspect)) {
         conversationHistory = suspect;
         suspect = caseId;
@@ -53,11 +58,11 @@ async function askGroq(caseId, suspect, conversationHistory = []) {
     const apiKey = process.env.GROQ_API_KEY;
 
     if (!apiKey) {
-        throw new Error('§ä¤£¨ì GROQ_API_KEY¡A½Ğ½T»{ .env ³]©w');
+        throw new Error('æ‰¾ä¸åˆ° GROQ_API_KEYï¼Œè«‹ç¢ºèª .env è¨­å®š');
     }
 
     if (!Array.isArray(conversationHistory)) {
-        throw new Error('¹ï¸Ü¬ö¿ı®æ¦¡¿ù»~');
+        throw new Error('å°è©±ç´€éŒ„æ ¼å¼éŒ¯èª¤');
     }
 
     const systemPrompt = getSystemPrompt(caseId, suspect);
@@ -74,7 +79,7 @@ async function askGroq(caseId, suspect, conversationHistory = []) {
         }));
 
     if (validHistory.length === 0) {
-        throw new Error('¨S¦³¥i¨Ñ AI ¦^ÂĞªº¹ï¸Ü¤º®e');
+        throw new Error('æ²’æœ‰å¯ä¾› AI å›è¦†çš„å°è©±å…§å®¹');
     }
 
     const messages = [
@@ -106,7 +111,7 @@ async function askGroq(caseId, suspect, conversationHistory = []) {
             }
         );
     } catch (error) {
-        throw new Error(`µLªk³s½u¦Ü Groq API¡G${error.message}`);
+        throw new Error(`ç„¡æ³•é€£ç·šè‡³ Groq APIï¼š${error.message}`);
     }
 
     let data;
@@ -114,7 +119,7 @@ async function askGroq(caseId, suspect, conversationHistory = []) {
     try {
         data = await response.json();
     } catch {
-        throw new Error('Groq API ¦^¶Çªº¸ê®Æ®æ¦¡µL®Ä');
+        throw new Error('Groq API å›å‚³çš„è³‡æ–™æ ¼å¼ç„¡æ•ˆ');
     }
 
     if (!response.ok) {
@@ -122,15 +127,15 @@ async function askGroq(caseId, suspect, conversationHistory = []) {
 
         throw new Error(
             apiMessage
-                ? `Groq API ¿ù»~¡G${apiMessage}`
-                : `Groq API ©I¥s¥¢±Ñ¡AHTTP ª¬ºA½X¡G${response.status}`
+                ? `Groq API éŒ¯èª¤ï¼š${apiMessage}`
+                : `Groq API å‘¼å«å¤±æ•—ï¼ŒHTTP ç‹€æ…‹ç¢¼ï¼š${response.status}`
         );
     }
 
     const answer = data?.choices?.[0]?.message?.content;
 
     if (typeof answer !== 'string' || !answer.trim()) {
-        throw new Error('Groq API ¨S¦³¦^¶Ç¦³®Ä¤º®e');
+        throw new Error('Groq API æ²’æœ‰å›å‚³æœ‰æ•ˆå…§å®¹');
     }
 
     return answer.trim();
