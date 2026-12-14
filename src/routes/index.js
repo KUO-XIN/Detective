@@ -456,6 +456,18 @@ router.post('/chat', async (req, res) => {
     } catch (error) {
         console.error('Chat API Error:', error);
 
+        if (error.code === 'GROQ_RATE_LIMIT') {
+            return res.status(429).json({
+                success: false,
+                rateLimited: true,
+                error: '目前詢問較頻繁，請等待倒數結束後再提問。',
+                retryAfterSeconds: error.retryAfterSeconds || 10,
+                remainingQuestions: session
+                    ? session.remainingQuestions
+                    : null
+            });
+        }
+
         return res.status(500).json({
             success: false,
             error: error.message || 'AI 回覆發生錯誤',
