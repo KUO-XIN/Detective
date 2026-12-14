@@ -123,7 +123,22 @@ async function askGroq(caseId, suspect, conversationHistory = []) {
     }
 
     if (!response.ok) {
-        const apiMessage = data?.error?.message;
+        const apiMessage = data?.error?.message || '';
+
+        if (response.status === 429) {
+            const retryHeader = Number(response.headers.get('retry-after'));
+            const retryMessage = apiMessage.match(/try again in\\s+([\\d.]+)\\s*s/i);
+            const retryAfterSeconds = Number.isFinite(retryHeader) && retryHeader > 0
+                ? Math.ceil(retryHeader)
+                : retryMessage
+                    ? Math.max(1, Math.ceil(Number(retryMessage[1])))
+                    : 10;
+
+            const error = new Error('Groq API 目前詢問量較大，請稍候再試。');
+            error.code = 'GROQ_RATE_LIMIT';
+            error.retryAfterSeconds = retryAfterSeconds;
+            throw error;
+        }
 
         throw new Error(
             apiMessage
